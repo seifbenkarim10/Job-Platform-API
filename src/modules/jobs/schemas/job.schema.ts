@@ -60,7 +60,10 @@ export class Job {
   applyUrl: string;
 
   @Prop({ trim: true })
-  externalId: string; // original ID from source (for deduplication)
+  externalId: string; // original ID from source (dedup within a source)
+
+  @Prop({ trim: true })
+  fingerprint: string; // title + company + location, normalized (dedup across sources)
 
   @Prop({ default: true })
   isActive: boolean;
@@ -82,5 +85,6 @@ JobSchema.index({ isRemote: 1 });
 JobSchema.index({ type: 1 });
 JobSchema.index({ experienceLevel: 1 });
 JobSchema.index({ salaryMin: 1, salaryMax: 1 });
-JobSchema.index({ externalId: 1, source: 1 }, { unique: true, sparse: true }); // deduplication
+JobSchema.index({ externalId: 1, source: 1 }, { unique: true, sparse: true }); // dedup within a source
+JobSchema.index({ fingerprint: 1 }); // dedup across sources
 JobSchema.index({ postedAt: -1 });

@@ -7,7 +7,7 @@ import { CompaniesService } from '../companies/companies.service';
 import { RemotiveProvider } from './providers/remotive.provider';
 import { AdzunaProvider } from './providers/adzuna.provider';
 import { WeWorkRemotelyScraper } from './providers/weworkremotely.scraper';
-import { NormalizedJob } from './normalizers/job.normalizer';
+import { NormalizedJob, jobFingerprint } from './normalizers/job.normalizer';
 import { SkillsService } from '../skills/skills.service';
 import { RemoteOkProvider } from './providers/remoteok.provider';
 import { ArbeitnowProvider } from './providers/arbeitnow.provider';
@@ -73,6 +73,17 @@ export class IngestionService {
 
     for (const normalized of jobs) {
       try {
+        // cross-source deduplication: skip a job another board already gave us
+        const fingerprint = jobFingerprint(normalized);
+        const postedElsewhere = await this.jobModel.exists({
+          fingerprint,
+          source: { $ne: source._id },
+        });
+        if (postedElsewhere) {
+          skipped++;
+          continue;
+        }
+
         const company = await this.companiesService.findOrCreate(
           normalized.companyName,
           {
@@ -86,9 +97,11 @@ export class IngestionService {
         );
 
         await this.jobModel.findOneAndUpdate(
-          // deduplication key
+          // deduplication key within a source
           { externalId: normalized.externalId, source: source._id },
           {
+            // $set also backfills jobs stored before fingerprints existed
+            $set: { fingerprint },
             $setOnInsert: {
               title: normalized.title,
               description: normalized.description,
