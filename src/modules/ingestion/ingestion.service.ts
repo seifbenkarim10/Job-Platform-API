@@ -44,7 +44,8 @@ export class IngestionService {
       this.runSource('RemoteOK', () => this.remoteok.fetch()),
     ]);
     // clear cache after ingestion so fresh data is served
-    await (this.cacheManager as any).reset();
+    // cache-manager v7 renamed reset() to clear()
+    await this.cacheManager.clear();
     this.logger.log('Cache cleared after ingestion');
 
     return results
