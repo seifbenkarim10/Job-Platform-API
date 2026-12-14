@@ -98,7 +98,7 @@ This project is also a deliberate exercise in building production-style backend 
 2. **Processor** picks up the job and calls the appropriate provider
 3. **Provider** fetches raw data from the external API or scrapes the RSS feed
 4. **Normalizer** maps the raw response to a unified `NormalizedJob` format
-5. **IngestionService** resolves company names and skill tags to MongoDB documents (creating them if they don't exist), then upserts the job using `externalId + source` as a deduplication key
+5. **IngestionService** resolves company names and skill tags to MongoDB documents (creating them if they don't exist), skips the job if another source already stored the same listing (a normalized `title + company + location` fingerprint), then upserts it using `externalId + source` as the deduplication key within its source
 6. After saving, jobs are synced to **Meilisearch** for search indexing
 7. The **Redis cache** is invalidated so the next API request serves fresh data
 
