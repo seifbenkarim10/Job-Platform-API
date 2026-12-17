@@ -21,7 +21,6 @@ export class AdzunaProvider {
   ): Promise<NormalizedJob[]> {
     const appId = this.config.get('ADZUNA_APP_ID');
     const appKey = this.config.get('ADZUNA_APP_KEY');
-    this.logger.warn(`cred ${appKey}, ${appId}`);
 
     if (!appId || !appKey) {
       this.logger.warn('Adzuna credentials not set, skipping');
