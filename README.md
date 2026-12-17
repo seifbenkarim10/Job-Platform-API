@@ -1,6 +1,6 @@
 # 🧲 Job Platform API
 
-A scalable job aggregation and search platform built with **NestJS**, **MongoDB**, **Redis**, **Bull**, and **Meilisearch**. Automatically ingests real job listings from multiple sources, normalizes inconsistent data, deduplicates entries, and exposes a fast REST API with typo-tolerant full-text search, advanced filtering, async queue processing, and Redis caching.
+A scalable job aggregation and search platform built with **NestJS**, **MongoDB**, **Redis**, **Bull**, and **Meilisearch**. Automatically ingests real job listings from five sources (Remotive, Arbeitnow, RemoteOK, Adzuna and We Work Remotely), normalizes inconsistent data, deduplicates entries, and exposes a fast REST API with typo-tolerant full-text search, advanced filtering, async queue processing, and Redis caching.
 
 ---
 
@@ -53,11 +53,11 @@ This project is also a deliberate exercise in building production-style backend 
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Ingestion Processor                          │
 │                                                                 │
-│  ┌─────────────┐  ┌─────────────┐  ┌──────────┐  ┌─────────┐  │
-│  │  Remotive   │  │  Arbeitnow  │  │ RemoteOK │  │   WWR   │  │
-│  │  Provider   │  │  Provider   │  │ Provider │  │ Scraper │  │
-│  └──────┬──────┘  └──────┬──────┘  └────┬─────┘  └────┬────┘  │
-│         └────────────────┴──────────────┴──────────────┘       │
+│   ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐   │
+│   │ Remotive│ │Arbeitnow│ │ RemoteOK│ │  Adzuna │ │   WWR   │   │
+│   │ Provider│ │ Provider│ │ Provider│ │ Provider│ │ Scraper │   │
+│   └───┬─────┘ └───┬─────┘ └───┬─────┘ └───┬─────┘ └───┬─────┘   │
+│       └───────────┴───────────┴───────────┴───────────┘         │
 │                                  │                              │
 │                                  ▼                              │
 │                     ┌────────────────────┐                      │
@@ -80,7 +80,7 @@ This project is also a deliberate exercise in building production-style backend 
 ┌─────────────────────────────────────────────────────────────────┐
 │                      Cron Scheduler                             │
 │                                                                 │
-│   Every 6h  → queue full ingestion (all sources)               │
+│   Every 6h  → queue full ingestion (all 5 sources)             │
 │   Every 2h  → queue Remotive        (on the hour)              │
 │   Every 2h  → queue RemoteOK        (+15 min offset)           │
 │   Every 2h  → queue Arbeitnow       (+30 min offset)           │
@@ -193,6 +193,7 @@ src/
     │   │   └── job.normalizer.ts
     │   ├── providers/
     │   │   ├── remotive.provider.ts
+    │   │   ├── adzuna.provider.ts
     │   │   ├── arbeitnow.provider.ts
     │   │   ├── remoteok.provider.ts
     │   │   └── weworkremotely.scraper.ts
@@ -250,7 +251,13 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 MEILISEARCH_HOST=http://localhost:7700
 MEILISEARCH_API_KEY=masterKey123
+
+# Optional: Adzuna is skipped when these are empty
+ADZUNA_APP_ID=
+ADZUNA_APP_KEY=
 ```
+
+Adzuna needs API credentials from [developer.adzuna.com](https://developer.adzuna.com/). The other four sources need no keys.
 
 ### 4. Start infrastructure
 
@@ -331,6 +338,8 @@ GET /api/v1/health
 
 **Sources:** `remotive` `arbeitnow` `remoteok` `wwr`
 
+Adzuna runs only as part of the full ingestion (`POST /api/v1/ingestion/run`).
+
 ### Companies
 
 | Method | Endpoint | Description |
@@ -355,7 +364,7 @@ Monitor waiting, active, completed, and failed jobs in real time. Retry failed j
 
 | Trigger | Frequency |
 |---|---|
-| All sources | Every 6 hours |
+| All 5 sources (including Adzuna) | Every 6 hours |
 | Remotive | Every 2 hours (on the hour) |
 | RemoteOK | Every 2 hours (+15 min) |
 | Arbeitnow | Every 2 hours (+30 min) |
